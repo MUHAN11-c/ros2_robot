@@ -1,0 +1,55 @@
+joint_state_broadcaster:
+  ros__parameters:
+    # 读取关节状态接口并发布 /joint_states，旋转关节的位置用 rad、速度用 rad/s。
+    type: joint_state_broadcaster/JointStateBroadcaster
+
+diffbot_base_controller:
+  ros__parameters:
+    type: diff_drive_controller/DiffDriveController
+
+    # 两个关节名必须与模型和 ros2_control Xacro 中的名称逐字匹配。
+    # 控制器按这两个名称取得左、右轮的 velocity 命令接口。
+    left_wheel_names: ["left_wheel_joint"]
+    right_wheel_names: ["right_wheel_joint"]
+
+    # b 是左右轮间距，r 是轮半径，均以 m 计且必须为正。
+    # 控制器用 b 把偏航角速度转换为两侧线速度差，再除以各侧的 r 得到 rad/s。
+    wheel_separation: 0.10
+    #wheels_per_side: 1  # actually 2, but both are controlled by 1 signal
+    wheel_radius: 0.015
+
+    # 修正系数无单位。本实验都设为 1.0，手算时可直接使用标称几何参数。
+    wheel_separation_multiplier: 1.0
+    left_wheel_radius_multiplier: 1.0
+    right_wheel_radius_multiplier: 1.0
+
+    # 发布限幅后的车体速度到 /diffbot_base_controller/cmd_vel_out。
+    publish_limited_velocity: true
+
+    # 里程计与 TF 的配置发布率以 Hz 计，实际发送受控制周期等因素约束。
+    publish_rate: 50.0
+    odom_frame_id: odom
+    base_frame_id: base_link
+    pose_covariance_diagonal : [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+    twist_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+
+    # 里程计使用车体指令积分。/joint_states 仍由状态广播器从 Mock 关节状态读取。
+    open_loop: true
+    enable_odom_tf: true
+
+    # 指令年龄超过 0.5 s 时控制器将目标设为零，再经过限幅处理。
+    cmd_vel_timeout: 0.5
+    #publish_limited_velocity: true
+    #velocity_rolling_window_size: 10
+
+    # 先限制车体速度和加速度，再换算轮速。线速度用 m/s，加速度用 m/s²。
+    # 偏航角速度用 rad/s，偏航角加速度用 rad/s²。
+    # Whenever a min_* is unspecified, default to -max_*
+    linear.x.max_velocity: 1.0
+    linear.x.min_velocity: -1.0
+    linear.x.max_acceleration: 1.0
+
+    angular.z.max_velocity: 1.0
+    angular.z.min_velocity: -1.0
+    angular.z.max_acceleration: 1.0
+    angular.z.min_acceleration: -1.0

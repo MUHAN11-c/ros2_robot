@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="diffbot_ros2_control" params="name prefix use_mock_hardware disable_commands:=false">
+
+    <ros2_control name="${name}" type="system">
+      <xacro:unless value="${use_mock_hardware}">
+        <hardware>
+          <plugin>ros2_control_demo_example_2/DiffBotSystemHardware</plugin>
+          <param name="example_param_hw_start_duration_sec">0</param>
+          <param name="example_param_hw_stop_duration_sec">3.0</param>
+        </hardware>
+      </xacro:unless>
+      <!-- 启动时传入 use_mock_hardware:=true，选择软件硬件插件。
+           calculate_dynamics 为 true 时，Mock 用速度命令和周期时长积分轮子位置。
+           disable_commands 默认为 false，此时命令可以传播到模拟状态。 -->
+      <xacro:if value="${use_mock_hardware}">
+        <hardware>
+          <plugin>mock_components/GenericSystem</plugin>
+          <param name="calculate_dynamics">true</param>
+          <param name="disable_commands">${disable_commands}</param>
+        </hardware>
+      </xacro:if>
+      <!-- 左右轮各有一个速度命令接口，单位 rad/s。状态接口提供位置 rad 和速度 rad/s。
+           示例的 prefix 默认为空。改关节前缀时也要同步控制器 YAML 中的关节名。 -->
+      <joint name="${prefix}left_wheel_joint">
+        <command_interface name="velocity"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+      <joint name="${prefix}right_wheel_joint">
+        <command_interface name="velocity"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+    </ros2_control>
+
+  </xacro:macro>
+
+</robot>
